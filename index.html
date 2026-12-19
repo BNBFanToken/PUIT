@@ -856,6 +856,11 @@ function fmt(n, dec) {
   if (Math.abs(num) >= 1e15 || (Math.abs(num) > 0 && Math.abs(num) < 1e-6)) return num.toExponential(3);
   return num.toLocaleString("en-US", { maximumSignificantDigits: 8 });
 }
+// 精确显示：不做四舍五入/科学计数法，完整输出全部小数位（formatUnits 本身不带多余尾零）
+function fmtFull(n, dec) {
+  if (!n || n.isZero()) return "0";
+  try { return ethers.utils.formatUnits(n, dec == null ? 18 : dec); } catch { return "?"; }
+}
 function errorMessage(e) {
   const err = e || {};
   if (err.code === 4001 || err.code === "ACTION_REJECTED") return t("ERR_CANCELLED");
@@ -1087,16 +1092,16 @@ function priceStr() {
   return p.toExponential(3) + " BNB";
 }
 function renderBuy() {
-  $("buyBnbBal").textContent = S.account ? fmt(S.bnb, 18) : "—";
-  $("puitBal1").textContent = S.account ? fmt(S.lp, 18) : "—";
+  $("buyBnbBal").textContent = S.account ? fmtFull(S.bnb, 18) : "—";
+  $("puitBal1").textContent = S.account ? fmtFull(S.lp, 18) : "—";
   const amountIn = parseAmt($("buyAmt").value);
   const out = Q.buy;
-  $("buyOut").value = out ? fmt(out.expLp, 18) : (amountIn.gt(ZERO) ? "…" : "");
+  $("buyOut").value = out ? fmtFull(out.expLp, 18) : (amountIn.gt(ZERO) ? "…" : "");
   const hasPool = !S.resBnb.isZero();
   if (out) {
-    $("buyLp").textContent = fmt(out.expLp, 18) + " LP";
-    $("buyTok").textContent = fmt(out.expTokenOut, DECIMALS) + " " + SYMBOL;
-    $("buyLiq").textContent = fmt(out.addAmt, 18) + " BNB";
+    $("buyLp").textContent = fmtFull(out.expLp, 18) + " LP";
+    $("buyTok").textContent = fmtFull(out.expTokenOut, DECIMALS) + " " + SYMBOL;
+    $("buyLiq").textContent = fmtFull(out.addAmt, 18) + " BNB";
     $("buySlip").textContent = S.slippage + "%";
     $("buyErr").textContent = "";
   } else {
@@ -1118,14 +1123,14 @@ function renderBuy() {
   btn.firstElementChild.textContent = "🚀 " + label;
 }
 function renderSell() {
-  $("sellPuitBal").textContent = S.account ? fmt(S.lp, 18) : "—";
-  $("bnbBal2").textContent = S.account ? fmt(S.bnb, 18) : "—";
+  $("sellPuitBal").textContent = S.account ? fmtFull(S.lp, 18) : "—";
+  $("bnbBal2").textContent = S.account ? fmtFull(S.bnb, 18) : "—";
   const amountIn = parseAmt($("sellAmt").value);
   const out = Q.sell;
-  $("sellOut").value = out ? fmt(out, 18) : (amountIn.gt(ZERO) ? "…" : "");
+  $("sellOut").value = out ? fmtFull(out, 18) : (amountIn.gt(ZERO) ? "…" : "");
   const hasPool = !S.resBnb.isZero();
   if (out) {
-    $("sellBnb").textContent = fmt(out, 18) + " BNB";
+    $("sellBnb").textContent = fmtFull(out, 18) + " BNB";
     $("sellSlip").textContent = S.slippage + "%";
     $("sellErr").textContent = "";
   } else {
@@ -1212,7 +1217,7 @@ async function doBuy() {
     close();
     toast("pending", t("TX SENT"), "", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
     await waitReceipt(tx);
-    toast("success", t("TX SUCCESS"), fmt(out.expLp, 18) + " LP", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    toast("success", t("TX SUCCESS"), fmtFull(out.expLp, 18) + " LP", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
     $("buyAmt").value = ""; Q.buy = null;
     await refresh();
   } catch (e) {
@@ -1236,7 +1241,7 @@ async function doSell() {
     close();
     toast("pending", t("TX SENT"), "", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
     await waitReceipt(tx);
-    toast("success", t("TX SUCCESS"), fmt(out, 18) + " BNB", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    toast("success", t("TX SUCCESS"), fmtFull(out, 18) + " BNB", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
     $("sellAmt").value = ""; Q.sell = null;
     await refresh();
   } catch (e) {
@@ -1328,7 +1333,7 @@ function wire() {
     if (!S.account) return;
     const keep = ethers.utils.parseUnits("0.002", 18); // gas reserve
     const v = S.bnb.gt(keep) ? S.bnb.sub(keep) : ZERO;
-    $("buyAmt").value = v.isZero() ? "" : String(Number(ethers.utils.formatUnits(v, 18)).toPrecision(8));
+    $("buyAmt").value = v.isZero() ? "" : fmtFull(v, 18);
     renderBuy(); debounceQuote();
   };
   $("sellAmt").addEventListener("input", () => { $("sellAmt").value = cleanNum($("sellAmt").value); renderSell(); debounceQuote(); });
@@ -1337,7 +1342,7 @@ function wire() {
     // 锁定期内只能卖出未锁定部分
     const nowSec = Date.now() / 1000;
     const sellable = (S.unlock && nowSec < S.unlock) ? S.lp.sub(S.lpLocked) : S.lp;
-    $("sellAmt").value = sellable.isZero() || sellable.lt(ZERO) ? "" : String(Number(ethers.utils.formatUnits(sellable.gt(ZERO) ? sellable : ZERO, 18)).toPrecision(8));
+    $("sellAmt").value = sellable.gt(ZERO) ? fmtFull(sellable, 18) : "";
     renderSell(); debounceQuote();
   };
   $("buyBtn").onclick = doBuy;
