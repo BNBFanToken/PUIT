@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1131" />
+<meta name="description" content="PumpItSwap — Buy &amp; sell PUIT (Pump it) on BNB Smart Chain." />
+<meta property="og:title" content="PumpItSwap · $PUIT Buy &amp; Sell on BNB Chain" />
+<meta property="og:description" content="Buy and sell $PUIT (Pump it) on BNB Smart Chain — the arcade-style rocket launchpad." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="images/icon-256.png" />
+<meta name="twitter:card" content="summary" />
+<title>PumpItSwap · $PUIT Buy &amp; Sell on BNB Chain</title>
+<link rel="icon" type="image/svg+xml" href="images/logo.svg" />
+<link rel="icon" type="image/png" sizes="48x48" href="images/favicon.png" />
+<link rel="icon" type="image/png" sizes="64x64" href="images/icon-64.png" />
+<link rel="icon" type="image/png" sizes="256x256" href="images/icon-256.png" />
+<link rel="apple-touch-icon" href="images/icon-256.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Rubik:wght@400;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script>window.ethers || document.write('<script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"><\/script>')</script>
+<style>
+/* ============================================================
+   PumpItSwap — arcade UI (style adapted from QcatSwap chrome)
+   Brand: PUIT "Pump it" · rocket / launch energy
+   ============================================================ */
+:root {
+  --ink: #090c26;
+  --yellow: #ffdc44;
+  --gold: #ffd32e;
+  --text: #cdd6f4;
+  --panel-border: #8996cf;
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --disp: "Titan One", "Arial Black", Gadget, sans-serif;
+  --body: "Rubik", Arial, "Helvetica Neue", sans-serif;
+}
+html[lang="zh-CN"] {
+  --disp: "ZCOOL QingKe HuangYou", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+}
+html[lang="zh-CN"] .panel h2 { -webkit-text-stroke: .05em #0c1033; font-style: normal; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: #0e1131;
+  color: var(--text);
+  font: 500 16px/1.45 var(--body);
+  overscroll-behavior: none;
+}
+#app { min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
+
+/* ============ decorative background (pure CSS starfield) ============ */
+#bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(1100px 700px at 82% -8%, #26326ee8 0%, transparent 60%),
+    radial-gradient(900px 640px at -12% 30%, #1c2554d9 0%, transparent 58%),
+    radial-gradient(1400px 900px at 50% 118%, #35240ad9 0%, transparent 55%),
+    #0e1131;
+}
+#bg::after {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 12% 22%, #ffd55177 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 32% 8%, #ffffff88 50%, transparent 51%),
+    radial-gradient(2px 2px at 55% 18%, #ffd55155 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 78% 30%, #ffffff66 50%, transparent 51%),
+    radial-gradient(2.2px 2.2px at 92% 12%, #ffd55166 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 22% 48%, #ffffff55 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 66% 44%, #ffd55144 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 88% 58%, #ffffff44 50%, transparent 51%);
+  opacity: .8;
+}
+/* hero rocket — floats on a glowing pad */
+.hero {
+  position: fixed; right: max(3vw, 12px); bottom: 0; z-index: 0;
+  width: min(30vw, 380px); pointer-events: none;
+  display: flex; flex-direction: column; align-items: center;
+  animation: enter .5s ease-out both;
+}
+.hero img {
+  width: 100%; transform: translateZ(0);
+  filter: drop-shadow(0 22px 26px #060823cc) drop-shadow(0 0 34px #ffb02e33);
+  animation: bob 7s ease-in-out infinite;
+}
+.hero .platform {
+  width: 66%; height: 26px; margin-top: -30px; border-radius: 50%;
+  background: radial-gradient(closest-side, #ffd551a6, #ffb02e44 55%, transparent 75%);
+  filter: blur(4px);
+  animation: glowpulse 2.6s ease-in-out infinite;
+}
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
+@keyframes glowpulse { 0%, 100% { opacity: .75; scale: .96; } 50% { opacity: 1; scale: 1.04; } }
+@keyframes enter { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: none; } }
+
+/* golden sparks */
+#sparks { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#sparks i {
+  position: absolute; width: 7px; height: 7px; background: #ffd551;
+  box-shadow: 0 0 7px #ff6412, 0 0 13px #ff3a08;
+  border-radius: 70% 0; animation: float linear infinite;
+}
+@keyframes float {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  18% { opacity: 1; }
+  70% { opacity: .8; }
+  100% { opacity: 0; transform: translate(9vw, -26dvh) rotate(140deg); }
+}
+
+/* ============ layout shell ============ */
+.shell {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 560px; margin: 0 auto;
+  padding: 12px 16px 46px;
+  animation: enter .4s ease-out both;
+}
+
+/* ============ header ============ */
+header.mast {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 22px 10px;
+  animation: enter .35s ease-out both;
+}
+.mast .wordmark { display: flex; align-items: center; gap: 13px; text-decoration: none; }
+.mast .wordmark img {
+  width: 52px; height: 52px; object-fit: contain;
+  filter: drop-shadow(0 4px 0 #090c26cc) drop-shadow(0 0 14px #ffd32e44);
+  animation: bob 7s ease-in-out infinite;
+}
+.mast .wordmark .wm {
+  font: 400 28px/1 "Titan One", "Arial Black", Gadget, sans-serif;
+  letter-spacing: .01em;
+  transform: skewX(-8deg);
+  display: flex; flex-direction: column; gap: 1px;
+}
+.mast .wordmark .wm i {
+  font-style: normal;
+  -webkit-text-stroke: .075em #0c1033; paint-order: stroke fill;
+}
+.mast .wordmark .wm .l1 {
+  font-size: 24px; color: #fff;
+  background: linear-gradient(180deg, #ffffff 8%, #ffffff 55%, #cbd7f5 72%, #9caed9);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 #080923) drop-shadow(0 6px 8px #05082388);
+}
+.mast .wordmark .wm .l2 {
+  font-size: 19px;
+  background: linear-gradient(180deg, #fff895 0%, #ffdf40 25%, #ffb206 55%, #ff9400 57%, #f54305 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 #7d2a00) drop-shadow(0 5px 7px #4d150088);
+}
+.mast .netbadge {
+  font: 900 11px/1 var(--body); letter-spacing: .07em;
+  color: #ffd766; text-transform: uppercase;
+  border: 2px solid var(--ink); border-radius: .45em;
+  background: linear-gradient(165deg, #3b4a80, #232c58);
+  box-shadow: inset 0 0 0 1.5px #8ba1d566, 0 .16em 0 var(--ink);
+  padding: 7px 11px; transform: skewX(-9deg);
+}
+.mast .netbadge span { display: inline-block; transform: skewX(6deg); }
+.mast .spacer { flex: 1; }
+
+/* ============ chunky game buttons ============ */
+.btn {
+  position: relative; cursor: pointer; border: 0; color: var(--text);
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  font: 400 16px/1 var(--disp); letter-spacing: .02em;
+  transform: skewX(-9deg); padding: 0 18px; height: 52px; width: 100%;
+  border: clamp(2px, .38vmin, 4px) solid var(--ink); border-radius: .49em;
+  background: linear-gradient(165deg, #3f5087 3%, #2c376a 46%, #252f5f 46.5%, #192248);
+  box-shadow: inset 0 0 0 2px #8ba1d5, 0 .19em 0 var(--ink), 0 .32em .45em #02031066;
+  transition: filter .12s, translate .12s;
+  user-select: none; touch-action: manipulation;
+}
+.btn::before { content: ''; position: absolute; inset: 2px; border-radius: .32em; box-shadow: inset 0 .07em 0 #ffffff3d; }
+.btn > * { transform: skewX(6deg); }
+.btn:hover:not(:disabled) { filter: brightness(1.15); }
+.btn:active:not(:disabled) { translate: 0 3px; filter: brightness(.95); }
+.btn:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+.btn:disabled { cursor: default; filter: grayscale(.35) brightness(.82); opacity: .75; }
+.btn.hot {
+  color: #22162a;
+  background: linear-gradient(168deg, #fff574 -10%, #ffd32e 47%, #ffbf07 47.5%, #ff9906 91%);
+  box-shadow: inset 0 0 0 .085em #fff9ad, inset 0 -.22em 0 #ff8f0d, 0 .115em 0 #f05b0b, 0 .21em 0 var(--ink), 0 .48em .5em #09071c88;
+  overflow: hidden;
+}
+.btn.hot::after {
+  content: ''; position: absolute; top: 0; left: -60%; width: 37%; height: 100%;
+  transform: skewX(-26deg);
+  background: linear-gradient(90deg, transparent, #fff9, transparent);
+  animation: shine 5s ease-in-out infinite; pointer-events: none;
+}
+@keyframes shine { 0%, 74% { left: -60%; } 96%, 100% { left: 135%; } }
+.btn.small { height: 42px; font-size: 14px; }
+.btn.slim { height: 38px; font-size: 13px; }
+/* buy / sell accent */
+.btn.up { color: #0b2a14;
+  background: linear-gradient(168deg, #c3ff96 -10%, #70ef58 47%, #3ed46b 47.5%, #1ba74a 91%);
+  box-shadow: inset 0 0 0 .085em #e9ffd4, inset 0 -.22em 0 #14913e, 0 .115em 0 #0f7a34, 0 .21em 0 var(--ink), 0 .48em .5em #09071c88;
+}
+.btn.dn { color: #2b0d12;
+  background: linear-gradient(168deg, #ffb3a0 -10%, #ff8f6b 47%, #fd5566 47.5%, #fd2957 91%);
+  box-shadow: inset 0 0 0 .085em #ffe0d4, inset 0 -.22em 0 #e01442, 0 .115em 0 #b61039, 0 .21em 0 var(--ink), 0 .48em .5em #09071c88;
+}
+
+/* ============ tiles / chips ============ */
+.tile {
+  border-radius: calc(.22 * 46px);
+  background: linear-gradient(160deg, #2b335dde, #141734ed);
+  border: 2px solid #0a0c24;
+  box-shadow: inset 0 0 0 1.5px #838abc93, 0 3px 0 #080822af;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.chip {
+  cursor: pointer; font: 800 13px/1 var(--body); letter-spacing: .02em;
+  color: #cdd6f4; font-family: var(--mono);
+  padding: 0 14px; gap: 8px; height: 42px;
+}
+.chip:hover { filter: brightness(1.18); }
+.chip.on { color: #ffd766; box-shadow: inset 0 0 0 1.5px #ffb02e88, 0 3px 0 #080822af; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #70ef58; box-shadow: 0 0 6px #70ef58; }
+
+/* ============ tabs (game menu) ============ */
+.tabs { display: flex; gap: 10px; margin: 8px 0 18px; }
+.tabs .btn { flex: 1; height: 48px; font-size: 15px; }
+.tabs .btn.active {
+  color: #22162a;
+  background: linear-gradient(168deg, #fff574 -10%, #ffd32e 47%, #ffbf07 47.5%, #ff9906 91%);
+  box-shadow: inset 0 0 0 .085em #fff9ad, inset 0 -.22em 0 #ff8f0d, 0 .115em 0 #f05b0b, 0 .21em 0 var(--ink);
+  animation: tabsel .18s cubic-bezier(.2, .88, .32, 1.3) both;
+}
+@keyframes tabsel { from { scale: .96; translate: 0 6px; } to { scale: 1; translate: none; } }
+
+/* ============ panel ============ */
+.panel {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 0%, #344580, #181f48 58%, #101534);
+  border: 2px solid var(--panel-border); border-radius: 23px;
+  box-shadow: 0 0 0 5px #090d2b, 0 16px 75px #08091fac, inset 0 4px #ffffff28;
+  padding: clamp(18px, 4vmin, 28px);
+  animation: enter .25s ease-out both;
+}
+.panel h2 {
+  margin: 0 0 14px; text-align: center;
+  font: 400 clamp(22px, 4.8vmin, 30px)/1.2 var(--disp);
+  font-style: italic;
+  color: var(--yellow); letter-spacing: .02em;
+  -webkit-text-stroke: .09em #0c1033; paint-order: stroke fill;
+  text-shadow: 0 .09em 0 #080923, 0 .18em .3em #05082366;
+}
+.panel h3 {
+  margin: 18px 0 8px; font: 900 13px/1.3 var(--body); color: #ffd766;
+  letter-spacing: .07em; text-transform: uppercase;
+}
+
+/* ============ swap boxes ============ */
+.swapbox {
+  position: relative;
+  background: linear-gradient(160deg, #232c5add, #12152fdd);
+  border: 2px solid var(--ink); border-radius: 16px;
+  box-shadow: inset 0 0 0 1.5px #838abc66, 0 4px 0 #080822af;
+  padding: 14px 16px 12px;
+  transition: box-shadow .15s;
+}
+.swapbox.focus { box-shadow: inset 0 0 0 1.5px #ffb02ecc, 0 4px 0 #080822af, 0 0 18px #ffb02e22; }
+.swapbox .rowtop { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+.swapbox .lab { font: 900 12px/1 var(--body); letter-spacing: .09em; color: #8fa2d6; }
+.swapbox .bal { font: 700 12px/1 var(--mono); color: #8fa2d6; }
+.swapbox .bal b { color: #e7ecff; font-weight: 800; }
+.swapbox .maxbtn { cursor: pointer; border: 0; background: transparent; color: #ffd766; font: 900 12px/1 var(--body); padding: 2px 6px; }
+.swapbox .maxbtn:hover { text-decoration: underline; }
+.swapbox .rowmain { display: flex; align-items: center; gap: 12px; }
+.swapbox input[type="text"] {
+  flex: 1; min-width: 0; background: transparent; border: 0; outline: none;
+  color: #fff; font: 800 clamp(22px, 5.4vmin, 30px)/1.2 var(--mono);
+  padding: 4px 0; text-shadow: 0 2px 3px #06081f;
+}
+.swapbox input::placeholder { color: #5c6a9e; font-weight: 700; }
+
+/* token select button */
+.tokbtn {
+  cursor: pointer; flex: none; height: 46px; border: 0; border-radius: 12px;
+  display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 8px;
+  font: 900 15px/1 var(--body); color: #fff;
+  border: 2px solid var(--ink); transform: skewX(-9deg);
+  background: linear-gradient(165deg, #3f5087, #252f5f);
+  box-shadow: inset 0 0 0 1.5px #8ba1d5aa, 0 .19em 0 var(--ink);
+  transition: filter .12s, translate .12s;
+}
+.tokbtn > * { transform: skewX(6deg); }
+.tokbtn:hover { filter: brightness(1.15); }
+.tokbtn:active { translate: 0 2px; }
+.tokbtn .car { font-size: 10px; color: #ffd766; }
+.tokbtn[data-locked="1"] { cursor: default; }
+
+/* token icon */
+.tokicon {
+  position: relative; width: 26px; height: 26px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 900 10px/1 var(--disp); color: #fff;
+  border: 2px solid #0a0c24;
+  box-shadow: inset 0 -4px 0 #0000002e, inset 0 2px 1px #ffffff40, 0 2px 0 #0a0c24aa;
+  text-shadow: 0 1px 2px #0009; overflow: visible;
+}
+.tokicon img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
+.tokicon.lg { width: 34px; height: 34px; font-size: 12px; }
+.tokicon.native::after {
+  content: '◈'; position: absolute; translate: 12px 12px; font-size: 10px;
+  color: #f0b90b; text-shadow: 0 0 4px #000, 0 1px 0 #000; background: #0e1131;
+  border-radius: 50%; width: 15px; height: 15px; display: grid; place-items: center; line-height: 1;
+  border: 1.5px solid #0a0c24;
+}
+.tokicon.pair { box-shadow: inset 0 -4px 0 #0000002e, inset 0 2px 1px #ffffff40, 0 2px 0 #0a0c24aa; }
+.pairico { display: flex; }
+.pairico .tokicon + .tokicon { margin-left: -9px; }
+
+/* ============ quote details (mission log) ============ */
+.details {
+  margin-top: 14px; display: grid; gap: 7px;
+  font: 700 13px/1.4 var(--mono); color: #9db0e0;
+  background: linear-gradient(160deg, #10142fc9, #0c0f2ab3);
+  border: 1.5px solid #2b3560; border-radius: 12px; padding: 12px 14px;
+  position: relative;
+}
+.details::before {
+  content: '▸ MISSION LOG'; position: absolute; top: -8px; left: 12px;
+  font: 900 9px/1 var(--body); letter-spacing: .18em; color: #6f81b5;
+  background: #131740; padding: 2px 7px; border-radius: 5px; border: 1px solid #2b3560;
+}
+.details .dr { display: flex; justify-content: space-between; gap: 12px; }
+.details .dr b { color: #e7ecff; font-weight: 800; text-align: right; }
+.details .dr b.warn { color: #ff8f6b; }
+.details .dr b.good { color: #8fe38f; }
+
+/* slippage row */
+.sliprow { display: flex; gap: 8px; margin-top: 10px; }
+.sliprow .chip { flex: 1; justify-content: center; font-family: var(--body); }
+
+/* ============ modal ============ */
+.shade {
+  position: fixed; inset: 0; z-index: 50;
+  background: #080920db; backdrop-filter: blur(10px);
+  display: grid; overflow-y: auto; overscroll-behavior: contain;
+  padding: 16px;
+  animation: enter .15s ease-out both;
+}
+.modal {
+  position: relative;
+  margin: auto;
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.closebtn {
+  position: absolute; right: 13px; top: 13px; width: 38px; height: 38px; border-radius: 50%;
+  z-index: 2; border: 2px solid var(--ink); color: #ffd766; cursor: pointer;
+  background: radial-gradient(circle at 32% 28%, #414274, #0e102c); box-shadow: 0 2px 0 #070a21;
+  display: grid; place-items: center; font-weight: 900;
+}
+.closebtn:hover { filter: brightness(1.2); }
+
+/* wallet list */
+.walletlist { display: grid; gap: 8px; margin-top: 8px; }
+.tokenrow {
+  display: flex; align-items: stretch; gap: 10px; width: 100%;
+  background: linear-gradient(160deg, #222b58dd, #12152fdd);
+  border: 2px solid #0a0c24; border-radius: 12px;
+  box-shadow: inset 0 0 0 1.5px #838abc55, 0 3px 0 #080822af;
+  padding: 10px 14px; transition: filter .12s;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.tokenrow:hover { filter: brightness(1.18); }
+.tokenrow .tmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.tokenrow .tinfo b { display: flex; align-items: center; color: #fff; font-size: 15px; }
+.tokenrow:hover .tinfo b { color: #ffd766; }
+.nowallet { text-align: center; padding: 10px 0 4px; }
+.nowallet img { width: 110px; height: 110px; opacity: .95; filter: drop-shadow(0 6px 10px #06082388); animation: bob 6s ease-in-out infinite; }
+.nowallet p { margin: 8px 0 0; font: 800 14px/1.5 var(--body); color: #9db0e0; }
+.nowallet a { color: #ffd766; }
+
+/* ============ toasts ============ */
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 80; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); }
+.toast {
+  display: flex; gap: 12px; align-items: center; padding: 12px 16px;
+  border-radius: 14px; border: 2px solid var(--ink);
+  background: radial-gradient(ellipse at 50% 0%, #344580, #181f48 58%, #101534);
+  box-shadow: 0 0 0 4px #090d2b, 0 10px 40px #08091fbb;
+  animation: enter .2s ease-out both; font: 600 13px/1.45 var(--body);
+}
+.toast .tico { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 2px solid #0a0c24; }
+.toast.pending .tico { background: conic-gradient(#ffcc13 25%, #586087 0); animation: spin 1s linear infinite; }
+.toast.success .tico { background: radial-gradient(#70ef58, #2dcd65); color: #0c1033; }
+.toast.error .tico { background: radial-gradient(#ff8762, #fd2957); color: #fff; }
+@keyframes spin { to { rotate: 1turn; } }
+.toast b { display: block; color: #fff; font-weight: 800; }
+.toast span { color: #9db0e0; display: block; word-break: break-word; }
+.toast a { color: #ffd766; }
+.toast .txclose {
+  cursor: pointer; border: 0; background: transparent; color: #6f81b5;
+  font: 900 12px/1 var(--body); padding: 4px; margin-left: 2px; align-self: flex-start;
+  border-radius: 6px;
+}
+.toast .txclose:hover { color: #fff; background: #ffffff1a; }
+
+/* ============ pool (admin) ============ */
+.poolrow {
+  display: flex; align-items: center; gap: 14px;
+  background: linear-gradient(160deg, #222b58dd, #12152fdd);
+  border: 2px solid #0a0c24; border-radius: 14px;
+  box-shadow: inset 0 0 0 1.5px #838abc55, 0 3px 0 #080822af;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+}
+.poolrow .pinfo { flex: 1; min-width: 0; }
+.poolrow .pinfo b { color: #fff; font-size: 15px; display: block; font-weight: 800; }
+.poolrow .pinfo span { font: 700 12px/1.3 var(--mono); color: #8fa2d6; }
+.adminnote {
+  margin: -4px 2px 14px; font: 700 12px/1.5 var(--body); color: #8fa2d6;
+  text-align: center;
+}
+.statgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+.statcell {
+  background: linear-gradient(160deg, #10142fc9, #0c0f2ab3);
+  border: 1.5px solid #2b3560; border-radius: 12px; padding: 10px 12px;
+}
+.statcell i { display: block; font: 900 9px/1 var(--body); letter-spacing: .12em; color: #6f81b5; font-style: normal; text-transform: uppercase; margin-bottom: 5px; }
+.statcell b { font: 800 15px/1.2 var(--mono); color: #e7ecff; word-break: break-all; }
+
+/* ============ footer ============ */
+footer.foot {
+  position: relative; z-index: 1; text-align: center;
+  padding: 26px 16px 34px; font: 700 12px/1.6 var(--body); color: #6c7aa8;
+}
+footer.foot b { color: #ffd766; font-style: italic; font-family: var(--disp); font-weight: 400; }
+footer.foot a { color: #8fa2d6; text-decoration: none; }
+footer.foot a:hover { color: #ffd766; }
+
+/* misc */
+.hidden { display: none !important; }
+.mono { font-family: var(--mono); }
+.errline { color: #ff8f6b; font: 700 13px/1.4 var(--body); margin: 10px 0 0; text-align: center; }
+.spinico { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #ffffff33; border-top-color: #ffd32e; animation: spin .8s linear infinite; }
+.okline { color: #8fe38f; font: 700 12px/1.4 var(--body); text-align: center; margin: 8px 0 0; }
+
+/* ============ language toggle ============ */
+.tile.chip.lang { gap: 5px; font-family: var(--body); font-size: 12px; padding: 0 12px; }
+.tile.chip.lang .sep { color: #5c6a9e; font-weight: 800; }
+.tile.chip.lang .zh { font-weight: 900; color: #9db0e0; }
+.tile.chip.lang.on .zh { color: #ffd766; }
+.tile.chip.lang:not(.on) span:first-child { color: #ffd766; font-weight: 900; }
+.tile.chip.lang:hover { filter: brightness(1.18); }
+
+/* ============ responsive ============ */
+@media (max-width: 1100px) {
+  .hero { width: min(38vw, 320px); opacity: .85; }
+}
+@media (max-width: 860px) {
+  .hero { display: none; }
+}
+@media (max-width: 560px) {
+  .mast { padding: 12px 14px 6px; gap: 10px; flex-wrap: wrap; }
+  .mast .wordmark { flex: none; }
+  .mast .spacer { min-width: 8px; }
+  .mast .wordmark img { width: 42px; height: 42px; }
+  .mast .wordmark .wm { font-size: 22px; }
+  .mast .wordmark .wm .l1 { font-size: 19px; }
+  .mast .wordmark .wm .l2 { font-size: 15px; }
+  .mast .netbadge { display: none; }
+  .shell { padding: 8px 12px 34px; }
+  .shade { padding: 12px; }
+  .modal { width: 100%; max-height: calc(100dvh - 24px); }
+}
+@media (max-width: 420px) {
+  .mast { gap: 6px; padding: 10px 10px 4px; flex-wrap: wrap; }
+  .mast .wordmark { gap: 8px; }
+  .mast .wordmark img { width: 36px; height: 36px; }
+  .mast .wordmark .wm { font-size: 17px; }
+  .mast .wordmark .wm .l1 { font-size: 15px; }
+  .mast .wordmark .wm .l2 { font-size: 12px; }
+  .tile.chip.lang { padding: 0 8px; font-size: 10px; gap: 3px; height: 36px; }
+  .tile.chip { height: 36px; padding: 0 8px; font-size: 11px; gap: 6px; flex: none; }
+  .tile.chip span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .shell { padding: 6px 10px 30px; }
+  .tabs .btn { height: 42px; font-size: 13px; }
+  .statgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 400px) {
+  .tokbtn { padding: 0 9px 0 6px; font-size: 13px; }
+  .swapbox input[type="text"] { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bg" aria-hidden="true"></div>
+  <div id="sparks" aria-hidden="true"></div>
+  <div class="hero" aria-hidden="true">
+    <img src="images/hero.svg" alt="" />
+    <span class="platform"></span>
+  </div>
+
+  <header class="mast">
+    <a class="wordmark" href="./">
+      <img src="images/logo.svg" alt="PumpItSwap logo" />
+      <span class="wm"><i class="l1">PUMP IT</i><i class="l2">SWAP</i></span>
+    </a>
+    <span class="netbadge"><span>BNB CHAIN</span></span>
+    <span class="spacer"></span>
+    <button class="tile chip lang" id="langBtn" title="English / 中文">
+      <span>EN</span><span class="sep">/</span><span class="zh">中</span>
+    </button>
+    <span id="acctArea"></span>
+  </header>
+
+  <main class="shell">
+    <nav class="tabs" id="tabs">
+      <button class="btn active" id="tabBuy" data-view="buy"><span data-i18n="BUY">BUY</span></button>
+      <button class="btn" id="tabSell" data-view="sell"><span data-i18n="SELL">SELL</span></button>
+      <button class="btn hidden" id="tabPool" data-view="pool"><span data-i18n="POOL">POOL</span></button>
+    </nav>
+
+    <div class="panel hidden" id="wrongChain" style="margin-bottom:14px;padding:14px 18px">
+      <p class="errline" style="margin:0" data-i18n="WRONG_CHAIN"></p>
+    </div>
+
+    <!-- ================= BUY ================= -->
+    <section class="panel" id="viewBuy">
+      <h2 data-i18n="BUY $PUIT">BUY $PUIT</h2>
+      <div class="swapbox" id="buyBox">
+        <div class="rowtop">
+          <span class="lab" data-i18n="YOU PAY">YOU PAY</span>
+          <span class="bal">BNB <i data-i18n="BAL">BAL</i>: <b id="buyBnbBal">—</b></span>
+        </div>
+        <div class="rowmain">
+          <input type="text" inputMode="decimal" placeholder="0.0" id="buyAmt" autocomplete="off" />
+          <button class="maxbtn" id="buyMax" data-i18n="MAX">MAX</button>
+          <button class="tokbtn" data-locked="1">
+            <span class="tokicon native"><img src="images/bnb.svg" alt="BNB" /></span>
+            <span>BNB</span>
+          </button>
+        </div>
+      </div>
+      <div style="text-align:center;color:#7d8dbd;font-weight:900;margin:6px 0">▼</div>
+      <div class="swapbox" id="buyBoxOut">
+        <div class="rowtop">
+          <span class="lab" data-i18n="YOU RECEIVE">YOU RECEIVE</span>
+          <span class="bal">$PUIT: <b id="puitBal1">—</b></span>
+        </div>
+        <div class="rowmain">
+          <input type="text" placeholder="0.0" id="buyOut" disabled />
+          <button class="tokbtn" data-locked="1">
+            <span class="tokicon"><img src="images/logo.svg" alt="PUIT" /></span>
+            <span>PUIT</span>
+          </button>
+        </div>
+      </div>
+      <div class="details" id="buyDetails">
+        <div class="dr"><span data-i18n="RATE">RATE</span><b id="buyRate">—</b></div>
+        <div class="dr"><span data-i18n="PRICE IMPACT">PRICE IMPACT</span><b id="buyImpact">—</b></div>
+        <div class="dr"><span data-i18n="MIN RECEIVED">MIN RECEIVED</span><b id="buyMin">—</b></div>
+        <div class="dr"><span data-i18n="ROUTE">ROUTE</span><b>BNB → PUIT</b></div>
+        <div class="dr"><span data-i18n="SLIPPAGE">SLIPPAGE</span><b id="buySlip">0.5%</b></div>
+      </div>
+      <div class="sliprow" id="slipRow">
+        <button class="tile chip" data-slip="0.1">0.1%</button>
+        <button class="tile chip on" data-slip="0.5">0.5%</button>
+        <button class="tile chip" data-slip="1">1%</button>
+        <button class="tile chip" data-slip="3">3%</button>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn up" id="buyBtn" style="height:56px;font-size:17px"><span>BUY</span></button>
+      </div>
+      <p class="errline" id="buyErr"></p>
+    </section>
+
+    <!-- ================= SELL ================= -->
+    <section class="panel hidden" id="viewSell">
+      <h2 data-i18n="SELL $PUIT">SELL $PUIT</h2>
+      <div class="swapbox" id="sellBox">
+        <div class="rowtop">
+          <span class="lab" data-i18n="YOU SELL">YOU SELL</span>
+          <span class="bal">$PUIT <i data-i18n="BAL">BAL</i>: <b id="sellPuitBal">—</b></span>
+        </div>
+        <div class="rowmain">
+          <input type="text" inputMode="decimal" placeholder="0.0" id="sellAmt" autocomplete="off" />
+          <button class="maxbtn" id="sellMax" data-i18n="MAX">MAX</button>
+          <button class="tokbtn" data-locked="1">
+            <span class="tokicon"><img src="images/logo.svg" alt="PUIT" /></span>
+            <span>PUIT</span>
+          </button>
+        </div>
+      </div>
+      <div style="text-align:center;color:#7d8dbd;font-weight:900;margin:6px 0">▼</div>
+      <div class="swapbox" id="sellBoxOut">
+        <div class="rowtop">
+          <span class="lab" data-i18n="YOU RECEIVE">YOU RECEIVE</span>
+          <span class="bal">BNB: <b id="bnbBal2">—</b></span>
+        </div>
+        <div class="rowmain">
+          <input type="text" placeholder="0.0" id="sellOut" disabled />
+          <button class="tokbtn" data-locked="1">
+            <span class="tokicon native"><img src="images/bnb.svg" alt="BNB" /></span>
+            <span>BNB</span>
+          </button>
+        </div>
+      </div>
+      <div class="details" id="sellDetails">
+        <div class="dr"><span data-i18n="RATE">RATE</span><b id="sellRate">—</b></div>
+        <div class="dr"><span data-i18n="PRICE IMPACT">PRICE IMPACT</span><b id="sellImpact">—</b></div>
+        <div class="dr"><span data-i18n="MIN RECEIVED">MIN RECEIVED</span><b id="sellMin">—</b></div>
+        <div class="dr"><span data-i18n="ROUTE">ROUTE</span><b>PUIT → BNB</b></div>
+        <div class="dr"><span data-i18n="SLIPPAGE">SLIPPAGE</span><b id="sellSlip">0.5%</b></div>
+      </div>
+      <div class="sliprow" id="slipRow2">
+        <button class="tile chip" data-slip="0.1">0.1%</button>
+        <button class="tile chip on" data-slip="0.5">0.5%</button>
+        <button class="tile chip" data-slip="1">1%</button>
+        <button class="tile chip" data-slip="3">3%</button>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn dn" id="sellBtn" style="height:56px;font-size:17px"><span>SELL</span></button>
+      </div>
+      <p class="errline" id="sellErr"></p>
+    </section>
+
+    <!-- ================= POOL (owner only) ================= -->
+    <section class="panel hidden" id="viewPool">
+      <h2 data-i18n="POOL SETUP">POOL SETUP</h2>
+      <p class="adminnote" data-i18n="POOL_NOTE"></p>
+      <div class="poolrow">
+        <span class="pairico">
+          <span class="tokicon"><img src="images/logo.svg" alt="" /></span>
+          <span class="tokicon native"><img src="images/bnb.svg" alt="" /></span>
+        </span>
+        <span class="pinfo">
+          <b>PUIT / BNB</b>
+          <span id="poolStatus">—</span>
+        </span>
+      </div>
+      <div class="statgrid" id="poolStats">
+        <div class="statcell"><i>BNB RESERVE</i><b id="statBnb">—</b></div>
+        <div class="statcell"><i>PUIT RESERVE</i><b id="statPuit">—</b></div>
+        <div class="statcell"><i>PUIT PRICE</i><b id="statPrice">—</b></div>
+        <div class="statcell"><i data-i18n="YOUR LP">YOUR LP</i><b id="statLp">—</b></div>
+      </div>
+      <div class="swapbox" id="poolBoxBnb">
+        <div class="rowtop">
+          <span class="lab" data-i18n="BNB AMOUNT">BNB AMOUNT</span>
+          <span class="bal">BNB: <b id="poolBnbBal">—</b></span>
+        </div>
+        <div class="rowmain">
+          <input type="text" inputMode="decimal" placeholder="0.0" id="poolAmtBnb" autocomplete="off" />
+          <button class="maxbtn" id="poolMaxBnb" data-i18n="MAX">MAX</button>
+          <button class="tokbtn" data-locked="1">
+            <span class="tokicon native"><img src="images/bnb.svg" alt="BNB" /></span>
+            <span>BNB</span>
+          </button>
+        </div>
+      </div>
+      <div style="text-align:center;color:#7d8dbd;font-weight:900;margin:6px 0">＋</div>
+      <div class="swapbox" id="poolBoxPuit">
+        <div class="rowtop">
+          <span class="lab" data-i18n="PUIT AMOUNT">PUIT AMOUNT</span>
+          <span class="bal">$PUIT: <b id="poolPuitBal">—</b></span>
+        </div>
+        <div class="rowmain">
+          <input type="text" inputMode="decimal" placeholder="0.0" id="poolAmtPuit" autocomplete="off" />
+          <button class="maxbtn" id="poolMaxPuit" data-i18n="MAX">MAX</button>
+          <button class="tokbtn" data-locked="1">
+            <span class="tokicon"><img src="images/logo.svg" alt="PUIT" /></span>
+            <span>PUIT</span>
+          </button>
+        </div>
+      </div>
+      <div class="details">
+        <div class="dr"><span data-i18n="INITIAL PRICE">INITIAL PRICE</span><b id="poolPrice">—</b></div>
+        <div class="dr"><span data-i18n="PAIR CONTRACT">PAIR CONTRACT</span><b id="poolPair">—</b></div>
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn hot" id="poolBtn" style="height:56px;font-size:17px"><span data-i18n="ADD LIQUIDITY">ADD LIQUIDITY</span></button>
+      </div>
+      <p class="errline" id="poolErr"></p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span data-i18n="FOOTER_1">PUMP IT.</span> <b data-i18n="FOOTER_2">NEVER STOP.</b><br/>
+    <a href="https://bscscan.com/token/0x10A78f3f5BB9Fd077bba74b9828e431db93A8099" target="_blank" rel="noreferrer" data-i18n="FOOTER_TOKEN">Contract</a> ·
+    <a href="https://pancakeswap.finance/swap?outputCurrency=0x10A78f3f5BB9Fd077bba74b9828e431db93A8099" target="_blank" rel="noreferrer">PancakeSwap</a>
+  </footer>
+</div>
+
+<!-- wallet modal -->
+<div class="shade hidden" id="walletShade">
+  <div class="modal panel" style="padding:22px 20px 18px">
+    <button class="closebtn" id="walletClose">✕</button>
+    <h2 data-i18n="CONNECT WALLET" style="text-align:left">CONNECT WALLET</h2>
+    <div id="walletList"></div>
+    <p style="margin-top:14px;font-size:12px;font-weight:700;color:#5c6a9e;text-align:center" data-i18n="WALLET_TERMS"></p>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ============================================================
+   PumpItSwap — single-file dApp
+   $PUIT "Pump it" on BNB Smart Chain · PancakeSwap V2 router
+   ============================================================ */
+"use strict";
+
+// ---- constants ----
+const TOKEN_ADDR = "0x10A78f3f5BB9Fd077bba74b9828e431db93A8099";
+const SYMBOL     = "PUIT";
+const DECIMALS   = 18;
+const WBNB       = "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c";
+const ROUTER     = "0x10ED43C718714eb63d5aA57B78B54704E256024E"; // PancakeSwap V2 Router (verified on-chain)
+const FACTORY    = "0xcA143Ce32Fe78f1f7019d7d551a6402fC5350c73"; // PancakeSwap V2
+const OWNER      = "0x153cded22c7a24afe13a210d46f9b76e67478631"; // pool-setup wallet (one-time)
+const CHAIN      = { id: 56, hex: "0x38", name: "BNB Smart Chain", rpc: "https://bsc-dataseed.binance.org", explorer: "https://bscscan.com" };
+const RPCS       = ["https://bsc-dataseed.binance.org", "https://bsc-dataseed1.defibit.io", "https://bsc-dataseed2.defibit.io", "https://rpc.ankr.com/bsc"];
+
+const ERC20_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)",
+];
+const ROUTER_ABI = [
+  "function getAmountsOut(uint256,address[]) view returns (uint256[])",
+  "function swapExactETHForTokensSupportingFeeOnTransferTokens(uint256,address[],address,uint256) payable",
+  "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint256,uint256,address[],address,uint256)",
+  "function addLiquidityETH(address,uint256,uint256,uint256,address,uint256) payable",
+];
+const PAIR_ABI = [
+  "function token0() view returns (address)",
+  "function getReserves() view returns (uint112,uint112,uint32)",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+];
+const FACTORY_ABI = ["function getPair(address,address) view returns (address)"];
+
+// ---- i18n ----
+const I18N = {
+  zh: {
+    "BUY": "买入", "SELL": "卖出", "POOL": "加池子",
+    "BUY $PUIT": "买入 $PUIT", "SELL $PUIT": "卖出 $PUIT", "POOL SETUP": "添加流动性",
+    "YOU PAY": "你支付", "YOU SELL": "你卖出", "YOU RECEIVE": "你将获得",
+    "BAL": "余额", "MAX": "最大", "RATE": "汇率", "PRICE IMPACT": "价格影响",
+    "MIN RECEIVED": "最少获得", "ROUTE": "路由", "SLIPPAGE": "滑点",
+    "BNB AMOUNT": "BNB 数量", "PUIT AMOUNT": "PUIT 数量",
+    "INITIAL PRICE": "初始价格", "PAIR CONTRACT": "交易对合约",
+    "YOUR LP": "你的 LP",
+    "CONNECT WALLET": "连接钱包", "POOL_NOTE": "内部工具 · 一次性创建 PUIT/BNB 流动性池，普通用户不可见。",
+    "WRONG_CHAIN": "网络错误：请在钱包中切换到 BNB Smart Chain (ChainID 56)",
+    "CONNECT": "连接钱包", "DISCONNECT": "断开连接", "COPY": "复制地址",
+    "WALLET_TERMS": "连接即表示你同意条款并知晓风险。加密资产价格波动剧烈，请自行研究。",
+    "NO_WALLET_1": "未检测到钱包插件", "NO_WALLET_2": "，请先安装",
+    "ENTER AMOUNT": "输入数量", "INSUFFICIENT BNB": "BNB 余额不足", "INSUFFICIENT PUIT": "PUIT 余额不足",
+    "INSUFFICIENT LIQUIDITY": "流动性不足或池子尚未创建",
+    "BUYING…": "买入中…", "SELLING…": "卖出中…", "APPROVE": "授权",
+    "APPROVING": "授权中…", "PROCESSING…": "处理中…", "CONFIRM TX": "请在钱包中确认交易",
+    "ADD LIQUIDITY": "添加流动性", "APPROVE PUIT": "授权 PUIT",
+    "NO POOL YET": "尚未创建池子", "POOL READY": "池子已就绪",
+    "TX SENT": "交易已提交", "TX SUCCESS": "交易成功", "TX FAILED": "交易失败",
+    "VIEW TX": "查看交易",
+    "ERR_CANCELLED": "交易已取消", "ERR_FUNDS": "余额不足", "ERR_CONNECT": "请先连接钱包",
+    "ERR_CHAIN": "请切换到 BNB Chain 后重试", "ERR_GENERIC": "操作失败，请稍后重试",
+    "Liq submitted": "流动性交易已提交", "Liquidity added": "流动性已添加",
+    "FOOTER_1": "PUMP IT.", "FOOTER_2": "永不停歇。",
+    "FOOTER_TOKEN": "合约",
+    "GAS_KEPT": "（已预留燃气费）",
+    "NEW POOL": "新池子 · 初始定价 = BNB数量 / PUIT数量",
+    "BALANCES UPDATED": "余额已更新",
+  },
+  en: {
+    "BUY": "BUY", "SELL": "SELL", "POOL": "POOL",
+    "BUY $PUIT": "BUY $PUIT", "SELL $PUIT": "SELL $PUIT", "POOL SETUP": "POOL SETUP",
+    "YOU PAY": "YOU PAY", "YOU SELL": "YOU SELL", "YOU RECEIVE": "YOU RECEIVE",
+    "BAL": "BAL", "MAX": "MAX", "RATE": "RATE", "PRICE IMPACT": "PRICE IMPACT",
+    "MIN RECEIVED": "MIN RECEIVED", "ROUTE": "ROUTE", "SLIPPAGE": "SLIPPAGE",
+    "BNB AMOUNT": "BNB AMOUNT", "PUIT AMOUNT": "PUIT AMOUNT",
+    "INITIAL PRICE": "INITIAL PRICE", "PAIR CONTRACT": "PAIR CONTRACT",
+    "YOUR LP": "YOUR LP",
+    "CONNECT WALLET": "CONNECT WALLET", "POOL_NOTE": "Internal tool · one-time PUIT/BNB pool creation. Hidden from regular users.",
+    "WRONG_CHAIN": "Wrong network — please switch your wallet to BNB Smart Chain (ChainID 56).",
+    "CONNECT": "CONNECT", "DISCONNECT": "Disconnect", "COPY": "Copy address",
+    "WALLET_TERMS": "By connecting you agree to the terms. Crypto is volatile — DYOR.",
+    "NO_WALLET_1": "No wallet detected.", "NO_WALLET_2": " Please install",
+    "ENTER AMOUNT": "ENTER AMOUNT", "INSUFFICIENT BNB": "INSUFFICIENT BNB", "INSUFFICIENT PUIT": "INSUFFICIENT PUIT",
+    "INSUFFICIENT LIQUIDITY": "Insufficient liquidity — pool not created yet",
+    "BUYING…": "BUYING…", "SELLING…": "SELLING…", "APPROVE": "APPROVE",
+    "APPROVING": "APPROVING…", "PROCESSING…": "PROCESSING…", "CONFIRM TX": "Confirm the transaction in your wallet",
+    "ADD LIQUIDITY": "ADD LIQUIDITY", "APPROVE PUIT": "APPROVE PUIT",
+    "NO POOL YET": "Pool not created yet", "POOL READY": "Pool live",
+    "TX SENT": "Transaction submitted", "TX SUCCESS": "Transaction confirmed", "TX FAILED": "Transaction failed",
+    "VIEW TX": "View on BscScan",
+    "ERR_CANCELLED": "Transaction cancelled", "ERR_FUNDS": "Insufficient funds", "ERR_CONNECT": "Connect a wallet first",
+    "ERR_CHAIN": "Please switch to BNB Chain and retry", "ERR_GENERIC": "Something went wrong, please retry",
+    "Liq submitted": "Liquidity submitted", "Liquidity added": "Liquidity added",
+    "FOOTER_1": "PUMP IT.", "FOOTER_2": "NEVER STOP.",
+    "FOOTER_TOKEN": "Contract",
+    "GAS_KEPT": " (gas kept)",
+    "NEW POOL": "New pool · initial price = BNB amount / PUIT amount",
+    "BALANCES UPDATED": "Balances updated",
+  },
+};
+let LANG = "zh";
+function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key; }
+function applyI18n() {
+  document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.getElementById("langBtn").classList.toggle("on", LANG === "zh");
+}
+
+// ---- helpers ----
+const $ = (id) => document.getElementById(id);
+const { ethers } = window;
+const ZERO = ethers.BigNumber.from(0);
+const MAXUINT = ethers.constants.MaxUint256;
+function explorerUrl(path) { return CHAIN.explorer + "/" + path; }
+function shortAddr(a) { return a ? a.slice(0, 6) + "…" + a.slice(-4) : ""; }
+function cleanNum(s) { return String(s || "").replace(/[^0-9.]/g, ""); }
+function parseAmt(s) {
+  try { const c = cleanNum(s); return c && Number(c) > 0 ? ethers.utils.parseUnits(c, 18) : ZERO; }
+  catch { return ZERO; }
+}
+function fmt(n, dec) {
+  if (!n || n.isZero()) return "0";
+  let s;
+  try { s = ethers.utils.formatUnits(n, dec == null ? 18 : dec); } catch { return "?"; }
+  const num = Number(s);
+  if (!isFinite(num)) return s;
+  if (Math.abs(num) >= 1e15 || (Math.abs(num) > 0 && Math.abs(num) < 1e-6)) return num.toExponential(3);
+  return num.toLocaleString("en-US", { maximumSignificantDigits: 8 });
+}
+function fmtPct(x) { return (x >= 0 ? "" : "") + x.toFixed(2) + "%"; }
+function errorMessage(e) {
+  const err = e || {};
+  if (err.code === 4001 || err.code === "ACTION_REJECTED") return t("ERR_CANCELLED");
+  if (err.code === "INSUFFICIENT_FUNDS") return t("ERR_FUNDS");
+  if (err.data && err.data.message) return err.data.message;
+  return err.reason || err.shortMessage || err.message || t("ERR_GENERIC");
+}
+
+// ---- read provider with failover ----
+let rpcIdx = 0;
+let readProvider = null;
+function getRead() {
+  if (!readProvider) readProvider = new ethers.providers.JsonRpcProvider(RPCS[rpcIdx], CHAIN.id, { staticNetwork: true });
+  return readProvider;
+}
+function rotateRpc() {
+  rpcIdx = (rpcIdx + 1) % RPCS.length;
+  readProvider = new ethers.providers.JsonRpcProvider(RPCS[rpcIdx], CHAIN.id, { staticNetwork: true });
+}
+async function rpcRead(fn) {
+  for (let i = 0; i < RPCS.length; i++) {
+    try { return await fn(getRead()); }
+    catch (e) { rotateRpc(); }
+  }
+  throw new Error("RPC failed");
+}
+
+// ---- toasts ----
+function toast(kind, title, body, link) {
+  const host = $("toasts");
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.innerHTML = '<span class="tico"></span><span style="flex:1;min-width:0"><b></b><span class="tbody"></span></span><button class="txclose">✕</button>';
+  el.querySelector("b").textContent = title;
+  const tb = el.querySelector(".tbody");
+  if (link) {
+    const a = document.createElement("a");
+    a.href = link.href; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = link.label;
+    tb.appendChild(a);
+    if (body) tb.appendChild(document.createElement("br"));
+    if (body) tb.appendChild(document.createTextNode(body));
+  } else if (body) tb.textContent = body;
+  const close = () => el.remove();
+  el.querySelector(".txclose").onclick = close;
+  host.appendChild(el);
+  if (kind !== "pending") setTimeout(close, 9000);
+  return close;
+}
+
+// ---- wallet (EIP-6963 + injected) ----
+const wallets = [];
+function announceWallets() {
+  const onAnnounce = (ev) => {
+    const { info, provider } = ev.detail || {};
+    if (!info || !provider) return;
+    if (!wallets.some((w) => w.id === info.uuid)) wallets.push({ name: info.name, id: info.uuid, provider });
+  };
+  window.addEventListener("eip6963:announceProvider", onAnnounce);
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+  if (window.ethereum && !wallets.length) wallets.push({ name: "Browser Wallet", id: "injected", provider: window.ethereum });
+  setTimeout(renderWalletList, 150); // let 6963 announcements land
+}
+let S = { account: "", chain: 0, sel: null, bnb: ZERO, puit: ZERO, allow: ZERO, pair: "", resBnb: ZERO, resPuit: ZERO, pairSupply: ZERO, lp: ZERO, slippage: 0.5, busy: false, tab: "buy" };
+
+async function connect(w) {
+  const accts = await w.provider.request({ method: "eth_requestAccounts" });
+  S.sel = w; S.account = (accts && accts[0]) || ""; S.chain = 0;
+  if (S.account) S.chain = Number(await w.provider.request({ method: "eth_chainId" }));
+  bindWalletEvents();
+  $("walletShade").classList.add("hidden");
+  onAccount();
+}
+function disconnect() {
+  S.sel = null; S.account = ""; S.chain = 0;
+  S.bnb = ZERO; S.puit = ZERO; S.allow = ZERO; S.lp = ZERO;
+  onAccount();
+}
+let bound = null;
+function bindWalletEvents() {
+  if (bound === S.sel) return;
+  bound = S.sel;
+  const p = S.sel.provider;
+  p.on && p.on("accountsChanged", (list) => { S.account = (list && list[0]) || ""; onAccount(); });
+  p.on && p.on("chainChanged", (id) => { S.chain = Number(id); renderChain(); });
+}
+async function ensureChain() {
+  if (!S.sel) throw new Error(t("ERR_CONNECT"));
+  const cur = Number(await S.sel.provider.request({ method: "eth_chainId" }));
+  if (cur !== CHAIN.id) {
+    try {
+      await S.sel.provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN.hex }] });
+    } catch (e) {
+      if ((e && e.code) !== 4902) throw new Error(t("ERR_CHAIN"));
+      await S.sel.provider.request({
+        method: "wallet_addEthereumChain",
+        params: [{ chainId: CHAIN.hex, chainName: CHAIN.name, nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: [CHAIN.rpc], blockExplorerUrls: [CHAIN.explorer] }],
+      });
+      await S.sel.provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN.hex }] });
+    }
+    await new Promise((r) => setTimeout(r, 400));
+    S.chain = Number(await S.sel.provider.request({ method: "eth_chainId" }));
+  }
+  renderChain();
+}
+async function getSigner() {
+  await ensureChain();
+  return new ethers.providers.Web3Provider(S.sel.provider).getSigner();
+}
+async function waitReceipt(tx) {
+  const rc = await tx.wait();
+  if (!rc || rc.status === 0) throw new Error(t("TX FAILED"));
+}
+// ---- data refresh ----
+async function loadPoolData() {
+  try {
+    const factory = await rpcRead((p) => new ethers.Contract(FACTORY, FACTORY_ABI, p).getPair(TOKEN_ADDR, WBNB));
+    S.pair = factory && factory !== ethers.constants.AddressZero ? factory : "";
+    if (!S.pair) { S.resBnb = ZERO; S.resPuit = ZERO; S.pairSupply = ZERO; S.lp = ZERO; return; }
+    const pair = await rpcRead((p) => {
+      const c = new ethers.Contract(S.pair, PAIR_ABI, p);
+      return Promise.all([c.token0(), c.getReserves(), c.totalSupply(), S.account ? c.balanceOf(S.account) : Promise.resolve(ZERO)]);
+    });
+    const [t0, res, supply, lp] = pair;
+    const puitFirst = t0.toLowerCase() === TOKEN_ADDR.toLowerCase();
+    S.resPuit = ethers.BigNumber.from(puitFirst ? res[0] : res[1]);
+    S.resBnb  = ethers.BigNumber.from(puitFirst ? res[1] : res[0]);
+    S.pairSupply = ethers.BigNumber.from(supply);
+    S.lp = ethers.BigNumber.from(lp);
+  } catch { /* keep previous */ }
+}
+async function loadBalances() {
+  if (!S.account) return;
+  try {
+    const [bnb, puit, allow] = await rpcRead((p) => {
+      const erc = new ethers.Contract(TOKEN_ADDR, ERC20_ABI, p);
+      return Promise.all([
+        p.getBalance(S.account),
+        erc.balanceOf(S.account),
+        erc.allowance(S.account, ROUTER),
+      ]);
+    });
+    S.bnb = ethers.BigNumber.from(bnb);
+    S.puit = ethers.BigNumber.from(puit);
+    S.allow = ethers.BigNumber.from(allow);
+  } catch { /* keep previous */ }
+}
+let refreshTimer = 0;
+function scheduleRefresh(ms) {
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => { if (!S.busy && document.visibilityState === "visible") refresh(); }, ms || 20000);
+}
+async function refresh() {
+  await Promise.all([loadPoolData(), loadBalances()]);
+  renderAll();
+}
+
+// ---- quoting ----
+let quoteTimer = 0;
+function debounceQuote() { clearTimeout(quoteTimer); quoteTimer = setTimeout(runQuotes, 250); }
+async function quote(amountIn, path) {
+  return rpcRead((p) => new ethers.Contract(ROUTER, ROUTER_ABI, p).getAmountsOut(amountIn, path));
+}
+let Q = { buy: null, sell: null }; // { out, error }
+async function runQuotes() {
+  const buyIn = parseAmt($("buyAmt").value);
+  const sellIn = parseAmt($("sellAmt").value);
+  Q.buy = null; Q.sell = null;
+  if (buyIn.gt(ZERO)) {
+    try { const out = await quote(buyIn, [WBNB, TOKEN_ADDR]); Q.buy = ethers.BigNumber.from(out[out.length - 1]); }
+    catch { Q.buy = null; }
+  }
+  if (sellIn.gt(ZERO)) {
+    try { const out = await quote(sellIn, [TOKEN_ADDR, WBNB]); Q.sell = ethers.BigNumber.from(out[out.length - 1]); }
+    catch { Q.sell = null; }
+  }
+  renderBuy(); renderSell();
+}
+function impactPct(amountIn, isBuy, out) {
+  // estimate vs spot from reserves
+  const rB = S.resBnb, rP = S.resPuit;
+  if (rB.isZero() || rP.isZero()) return null;
+  const spot = isBuy ? amountIn.mul(rP).div(rB) : amountIn.mul(rB).div(rP);
+  if (spot.lte(ZERO)) return null;
+  const diff = spot.gt(out) ? spot.sub(out) : ZERO;
+  return Number(diff.mul(10000).div(spot)) / 100;
+}
+
+// ---- rendering ----
+function renderAcct() {
+  const area = $("acctArea");
+  if (S.account) {
+    area.innerHTML =
+      '<button class="tile chip on" id="acctChip" title="' + t("COPY") + '"><span class="dot"></span><span></span></button>' +
+      '<button class="tile chip" id="discBtn" title="' + t("DISCONNECT") + '">⏏</button>';
+    area.querySelector("#acctChip span:last-child").textContent = shortAddr(S.account);
+    $("acctChip").onclick = () => navigator.clipboard && navigator.clipboard.writeText(S.account).catch(() => {});
+    $("discBtn").onclick = disconnect;
+  } else {
+    area.innerHTML = '<button class="tile chip" id="connBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6h15a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm0 0V5a2 2 0 0 1 1.6-2L17 1m1 10h1.5a1.5 1.5 0 0 1 0 3H18a1 1 0 0 1-1-1z"/></svg><span>' + t("CONNECT") + "</span></button>";
+    $("connBtn").onclick = () => { $("walletShade").classList.remove("hidden"); };
+  }
+  // owner-only pool tab
+  const isOwner = S.account && S.account.toLowerCase() === OWNER.toLowerCase();
+  $("tabPool").classList.toggle("hidden", !isOwner);
+  if (!isOwner && S.tab === "pool") switchTab("buy");
+}
+function renderChain() {
+  const wrong = S.account && S.chain !== 0 && S.chain !== CHAIN.id;
+  $("wrongChain").classList.toggle("hidden", !wrong);
+}
+function rateStr() {
+  if (S.resBnb.isZero() || S.resPuit.isZero()) return "—";
+  return "1 BNB ≈ " + fmt(S.resPuit, 18) + " PUIT";
+}
+function priceStr() {
+  if (S.resBnb.isZero() || S.resPuit.isZero()) return "—";
+  const p = Number(ethers.utils.formatUnits(S.resBnb.mul(ethers.utils.parseUnits("1", 18)).div(S.resPuit), 18));
+  if (!isFinite(p)) return "—";
+  return p.toExponential(3) + " BNB";
+}
+function renderBuy() {
+  $("buyBnbBal").textContent = S.account ? fmt(S.bnb, 18) : "—";
+  $("puitBal1").textContent = S.account ? fmt(S.puit, 18) : "—";
+  const amountIn = parseAmt($("buyAmt").value);
+  const out = Q.buy;
+  $("buyOut").value = out ? fmt(out, DECIMALS) : (amountIn.gt(ZERO) ? "…" : "");
+  const hasPool = !S.resBnb.isZero();
+  if (out) {
+    $("buyRate").textContent = rateStr();
+    const imp = impactPct(amountIn, true, out);
+    const impEl = $("buyImpact");
+    impEl.textContent = imp == null ? "—" : fmtPct(imp);
+    impEl.className = imp == null ? "" : imp > 5 ? "warn" : "good";
+    const slip = out.mul(Math.round(S.slippage * 1000)).div(100000);
+    $("buyMin").textContent = fmt(out.sub(slip), DECIMALS) + " PUIT";
+    $("buySlip").textContent = S.slippage + "%";
+    $("buyErr").textContent = "";
+  } else {
+    $("buyRate").textContent = "—";
+    $("buyImpact").textContent = "—";
+    $("buyMin").textContent = amountIn.gt(ZERO) ? "—" : "—";
+    if (amountIn.gt(ZERO)) $("buyErr").textContent = hasPool ? "" : t("INSUFFICIENT LIQUIDITY");
+    else $("buyErr").textContent = "";
+  }
+  // button state
+  const btn = $("buyBtn");
+  let label = t("BUY"), disabled = false;
+  if (S.busy) { label = t("BUYING…"); disabled = true; }
+  else if (!S.account) label = t("CONNECT WALLET");
+  else if (amountIn.isZero()) { label = t("ENTER AMOUNT"); disabled = true; }
+  else if (!out) { label = t("INSUFFICIENT LIQUIDITY"); disabled = true; }
+  else if (S.bnb.lt(amountIn)) { label = t("INSUFFICIENT BNB"); disabled = true; }
+  btn.disabled = disabled;
+  btn.firstElementChild.textContent = "🚀 " + label;
+}
+function renderSell() {
+  $("sellPuitBal").textContent = S.account ? fmt(S.puit, 18) : "—";
+  $("bnbBal2").textContent = S.account ? fmt(S.bnb, 18) : "—";
+  const amountIn = parseAmt($("sellAmt").value);
+  const out = Q.sell;
+  $("sellOut").value = out ? fmt(out, 18) : (amountIn.gt(ZERO) ? "…" : "");
+  const hasPool = !S.resBnb.isZero();
+  if (out) {
+    $("sellRate").textContent = rateStr();
+    const imp = impactPct(amountIn, false, out);
+    const impEl = $("sellImpact");
+    impEl.textContent = imp == null ? "—" : fmtPct(imp);
+    impEl.className = imp == null ? "" : imp > 5 ? "warn" : "good";
+    const slip = out.mul(Math.round(S.slippage * 1000)).div(100000);
+    $("sellMin").textContent = fmt(out.sub(slip), 18) + " BNB";
+    $("sellSlip").textContent = S.slippage + "%";
+    $("sellErr").textContent = "";
+  } else {
+    $("sellRate").textContent = "—";
+    $("sellImpact").textContent = "—";
+    $("sellMin").textContent = "—";
+    $("sellErr").textContent = amountIn.gt(ZERO) && !hasPool ? t("INSUFFICIENT LIQUIDITY") : "";
+  }
+  const btn = $("sellBtn");
+  let label = "SELL", disabled = false;
+  if (S.busy) { label = t("SELLING…"); disabled = true; }
+  else if (!S.account) label = t("CONNECT WALLET");
+  else if (amountIn.isZero()) { label = t("ENTER AMOUNT"); disabled = true; }
+  else if (!out) { label = t("INSUFFICIENT LIQUIDITY"); disabled = true; }
+  else if (S.puit.lt(amountIn)) { label = t("INSUFFICIENT PUIT"); disabled = true; }
+  else if (S.allow.lt(amountIn)) { label = t("APPROVE") + " " + SYMBOL; }
+  btn.disabled = disabled;
+  btn.firstElementChild.textContent = "💸 " + label;
+}
+function renderPool() {
+  const hasPool = !S.resBnb.isZero();
+  $("poolStatus").textContent = hasPool ? t("POOL READY") : t("NO POOL YET");
+  $("statBnb").textContent = hasPool ? fmt(S.resBnb, 18) + " BNB" : "—";
+  $("statPuit").textContent = hasPool ? fmt(S.resPuit, DECIMALS) : "—";
+  $("statPrice").textContent = priceStr();
+  $("statLp").textContent = S.lp && !S.lp.isZero() ? fmt(S.lp, 18) : "—";
+  $("poolBnbBal").textContent = fmt(S.bnb, 18);
+  $("poolPuitBal").textContent = fmt(S.puit, 18);
+  $("poolPair").textContent = S.pair ? shortAddr(S.pair) : "—";
+  const bnbIn = parseAmt($("poolAmtBnb").value), puitIn = parseAmt($("poolAmtPuit").value);
+  if (bnbIn.gt(ZERO) && puitIn.gt(ZERO)) {
+    const price = Number(ethers.utils.formatUnits(bnbIn.mul(ethers.utils.parseUnits("1", 18)).div(puitIn), 18));
+    $("poolPrice").textContent = (isFinite(price) ? price.toExponential(3) : "—") + " BNB / PUIT";
+  } else $("poolPrice").textContent = t("NEW POOL");
+  // button
+  const btn = $("poolBtn");
+  let label = t("ADD LIQUIDITY"), disabled = false;
+  if (S.busy) { label = t("PROCESSING…"); disabled = true; }
+  else if (!S.account) label = t("CONNECT WALLET");
+  else if (bnbIn.isZero() || puitIn.isZero()) { label = t("ENTER AMOUNT"); disabled = true; }
+  else if (S.bnb.lt(bnbIn)) { label = t("INSUFFICIENT BNB"); disabled = true; }
+  else if (S.puit.lt(puitIn)) { label = t("INSUFFICIENT PUIT"); disabled = true; }
+  else if (S.allow.lt(puitIn)) label = t("APPROVE PUIT");
+  btn.disabled = disabled;
+  btn.firstElementChild.textContent = label;
+  $("poolErr").textContent = "";
+}
+function renderAll() { renderAcct(); renderChain(); renderBuy(); renderSell(); renderPool(); }
+function onAccount() {
+  renderAcct();
+  refresh().then(debounceQuote);
+  if (S.account) { loadBalances(); }
+}
+
+// ---- pool ratio auto-fill ----
+function autoRatio(side) {
+  if (S.resBnb.isZero() || S.resPuit.isZero()) return; // new pool: manual both
+  const bnb = cleanNum($("poolAmtBnb").value), puit = cleanNum($("poolAmtPuit").value);
+  if (side === "bnb" && Number(bnb) > 0) {
+    const v = Number(bnb) * Number(ethers.utils.formatUnits(S.resPuit, 18)) / Number(ethers.utils.formatUnits(S.resBnb, 18));
+    $("poolAmtPuit").value = String(+v.toPrecision(8));
+  } else if (side === "puit" && Number(puit) > 0) {
+    const v = Number(puit) * Number(ethers.utils.formatUnits(S.resBnb, 18)) / Number(ethers.utils.formatUnits(S.resPuit, 18));
+    $("poolAmtBnb").value = String(+v.toPrecision(8));
+  }
+}
+
+// ---- transactions ----
+async function doBuy() {
+  const amountIn = parseAmt($("buyAmt").value);
+  const out = Q.buy;
+  if (S.busy || !S.account || amountIn.isZero() || !out) return;
+  S.busy = true; renderBuy();
+  try {
+    const signer = await getSigner();
+    const minOut = out.sub(out.mul(Math.round(S.slippage * 1000)).div(100000));
+    const router = new ethers.Contract(ROUTER, ROUTER_ABI, signer);
+    const close = toast("pending", t("BUYING…"), t("CONFIRM TX"));
+    const deadline = Math.floor(Date.now() / 1000) + 60 * 20;
+    const tx = await router.swapExactETHForTokensSupportingFeeOnTransferTokens(
+      minOut, [WBNB, TOKEN_ADDR], S.account, deadline, { value: amountIn });
+    close();
+    toast("pending", t("TX SENT"), "", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    await waitReceipt(tx);
+    toast("success", t("TX SUCCESS"), fmt(out, DECIMALS) + " " + SYMBOL, { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    $("buyAmt").value = ""; Q.buy = null;
+    await refresh();
+  } catch (e) {
+    toast("error", t("TX FAILED"), errorMessage(e));
+  } finally {
+    S.busy = false; renderAll();
+  }
+}
+async function doSell() {
+  const amountIn = parseAmt($("sellAmt").value);
+  const out = Q.sell;
+  if (S.busy || !S.account || amountIn.isZero() || !out) return;
+  S.busy = true; renderSell();
+  try {
+    const signer = await getSigner();
+    const deadline = Math.floor(Date.now() / 1000) + 60 * 20;
+    if (S.allow.lt(amountIn)) {
+      const erc = new ethers.Contract(TOKEN_ADDR, ERC20_ABI, signer);
+      const close = toast("pending", t("APPROVING"), t("CONFIRM TX"));
+      const atx = await erc.approve(ROUTER, MAXUINT);
+      close();
+      toast("pending", t("TX SENT"), "", { href: explorerUrl("tx/" + atx.hash), label: t("VIEW TX") });
+      await waitReceipt(atx);
+      toast("success", t("TX SUCCESS"), SYMBOL + " " + t("APPROVE"));
+      await loadBalances();
+    }
+    const minOut = out.sub(out.mul(Math.round(S.slippage * 1000)).div(100000));
+    const router = new ethers.Contract(ROUTER, ROUTER_ABI, signer);
+    const close2 = toast("pending", t("SELLING…"), t("CONFIRM TX"));
+    const tx = await router.swapExactTokensForETHSupportingFeeOnTransferTokens(
+      amountIn, minOut, [TOKEN_ADDR, WBNB], S.account, deadline);
+    close2();
+    toast("pending", t("TX SENT"), "", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    await waitReceipt(tx);
+    toast("success", t("TX SUCCESS"), fmt(out, 18) + " BNB", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    $("sellAmt").value = ""; Q.sell = null;
+    await refresh();
+  } catch (e) {
+    toast("error", t("TX FAILED"), errorMessage(e));
+  } finally {
+    S.busy = false; renderAll();
+  }
+}
+async function doPool() {
+  const bnbIn = parseAmt($("poolAmtBnb").value), puitIn = parseAmt($("poolAmtPuit").value);
+  if (S.busy || !S.account || bnbIn.isZero() || puitIn.isZero()) return;
+  S.busy = true; renderPool();
+  try {
+    const signer = await getSigner();
+    const deadline = Math.floor(Date.now() / 1000) + 60 * 20;
+    if (S.allow.lt(puitIn)) {
+      const erc = new ethers.Contract(TOKEN_ADDR, ERC20_ABI, signer);
+      const close = toast("pending", t("APPROVING"), t("CONFIRM TX"));
+      const atx = await erc.approve(ROUTER, MAXUINT);
+      close();
+      toast("pending", t("TX SENT"), "", { href: explorerUrl("tx/" + atx.hash), label: t("VIEW TX") });
+      await waitReceipt(atx);
+      toast("success", t("TX SUCCESS"), SYMBOL + " " + t("APPROVE"));
+      await loadBalances();
+    }
+    const router = new ethers.Contract(ROUTER, ROUTER_ABI, signer);
+    const slipBps = Math.round(S.slippage * 1000);
+    const minPuit = puitIn.sub(puitIn.mul(slipBps).div(100000));
+    const minBnb = bnbIn.sub(bnbIn.mul(slipBps).div(100000));
+    const close2 = toast("pending", t("Liq submitted"), t("CONFIRM TX"));
+    const tx = await router.addLiquidityETH(TOKEN_ADDR, puitIn, minPuit, minBnb, S.account, deadline, { value: bnbIn });
+    close2();
+    toast("pending", t("TX SENT"), "", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    await waitReceipt(tx);
+    toast("success", t("Liquidity added"), "", { href: explorerUrl("tx/" + tx.hash), label: t("VIEW TX") });
+    $("poolAmtBnb").value = ""; $("poolAmtPuit").value = "";
+    await refresh();
+  } catch (e) {
+    toast("error", t("TX FAILED"), errorMessage(e));
+  } finally {
+    S.busy = false; renderAll();
+  }
+}
+
+// ---- wallet modal rendering ----
+function renderWalletList() {
+  const host = $("walletList");
+  host.innerHTML = "";
+  if (!wallets.length) {
+    host.innerHTML =
+      '<div class="nowallet"><img src="images/logo.svg" alt=""/><p>' + t("NO_WALLET_1") + '<br/>' +
+      '<a href="https://metamask.io/download/" target="_blank" rel="noreferrer" style="color:#ffd766">MetaMask</a> ' + t("NO_WALLET_2") +
+      "</p></div>";
+    return;
+  }
+  const list = document.createElement("div");
+  list.className = "walletlist";
+  wallets.forEach((w) => {
+    const b = document.createElement("button");
+    b.className = "tokenrow";
+    b.innerHTML =
+      '<span class="tmain"><span class="tokicon lg" style="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(165deg,#3f5087,#252f5f);font-size:15px">👛</span>' +
+      '<span class="tinfo"><b></b></span></span>';
+    b.querySelector("b").textContent = w.name;
+    b.onclick = () => connect(w).catch((e) => toast("error", t("TX FAILED"), errorMessage(e)));
+    list.appendChild(b);
+  });
+  host.appendChild(list);
+}
+
+// ---- tabs ----
+function switchTab(name) {
+  S.tab = name;
+  ["buy", "sell", "pool"].forEach((v) => {
+    $("view" + v[0].toUpperCase() + v.slice(1)).classList.toggle("hidden", v !== name);
+    const tab = $("tab" + v[0].toUpperCase() + v.slice(1));
+    tab.classList.toggle("active", v === name);
+  });
+}
+
+// ---- wiring ----
+function wire() {
+  document.querySelectorAll("#tabs .btn").forEach((b) => {
+    b.addEventListener("click", () => switchTab(b.dataset.view));
+  });
+  $("langBtn").onclick = () => { LANG = LANG === "zh" ? "en" : "zh"; applyI18n(); renderAll(); renderWalletList(); };
+  $("walletClose").onclick = () => $("walletShade").classList.add("hidden");
+  $("walletShade").addEventListener("click", (e) => { if (e.target === $("walletShade")) $("walletShade").classList.add("hidden"); });
+
+  $("buyAmt").addEventListener("input", () => { $("buyAmt").value = cleanNum($("buyAmt").value); renderBuy(); debounceQuote(); });
+  $("buyMax").onclick = () => {
+    if (!S.account) return;
+    const keep = ethers.utils.parseUnits("0.002", 18); // gas reserve
+    const v = S.bnb.gt(keep) ? S.bnb.sub(keep) : ZERO;
+    $("buyAmt").value = v.isZero() ? "" : String(Number(ethers.utils.formatUnits(v, 18)).toPrecision(8));
+    renderBuy(); debounceQuote();
+  };
+  $("sellAmt").addEventListener("input", () => { $("sellAmt").value = cleanNum($("sellAmt").value); renderSell(); debounceQuote(); });
+  $("sellMax").onclick = () => {
+    if (!S.account) return;
+    $("sellAmt").value = S.puit.isZero() ? "" : String(Number(ethers.utils.formatUnits(S.puit, 18)).toPrecision(8));
+    renderSell(); debounceQuote();
+  };
+  $("buyBtn").onclick = doBuy;
+  $("sellBtn").onclick = doSell;
+
+  document.querySelectorAll("#slipRow .chip, #slipRow2 .chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      S.slippage = Number(c.dataset.slip);
+      document.querySelectorAll("#slipRow .chip, #slipRow2 .chip").forEach((x) =>
+        x.classList.toggle("on", Number(x.dataset.slip) === S.slippage));
+      renderBuy(); renderSell();
+    });
+  });
+
+  $("poolAmtBnb").addEventListener("input", () => { $("poolAmtBnb").value = cleanNum($("poolAmtBnb").value); autoRatio("bnb"); renderPool(); });
+  $("poolAmtPuit").addEventListener("input", () => { $("poolAmtPuit").value = cleanNum($("poolAmtPuit").value); autoRatio("puit"); renderPool(); });
+  $("poolMaxBnb").onclick = () => {
+    if (!S.account) return;
+    const keep = ethers.utils.parseUnits("0.01", 18);
+    const v = S.bnb.gt(keep) ? S.bnb.sub(keep) : ZERO;
+    $("poolAmtBnb").value = v.isZero() ? "" : String(Number(ethers.utils.formatUnits(v, 18)).toPrecision(8));
+    autoRatio("bnb"); renderPool();
+  };
+  $("poolMaxPuit").onclick = () => {
+    if (!S.account) return;
+    $("poolAmtPuit").value = S.puit.isZero() ? "" : String(Number(ethers.utils.formatUnits(S.puit, 18)).toPrecision(8));
+    autoRatio("puit"); renderPool();
+  };
+  $("poolBtn").onclick = doPool;
+
+  // sparks
+  const sparks = $("sparks");
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement("i");
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.top = 60 + Math.random() * 40 + "vh";
+    s.style.animationDuration = 7 + Math.random() * 9 + "s";
+    s.style.animationDelay = -Math.random() * 12 + "s";
+    s.style.transform = "scale(" + (0.6 + Math.random() * 1.1) + ")";
+    sparks.appendChild(s);
+  }
+}
+
+// ---- boot ----
+applyI18n();
+announceWallets();
+wire();
+renderAll();
+loadPoolData().then(renderAll).then(debounceQuote);
+scheduleRefresh(20000);
+if (window.ethereum && window.ethereum.on) {
+  window.ethereum.on("accountsChanged", () => { /* handled per selected provider */ });
+}
+
+</script>
+</body>
+</html>
