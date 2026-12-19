@@ -382,9 +382,24 @@ header.mast {
 .nowallet p { margin: 8px 0 0; font: 800 14px/1.5 var(--body); color: #9db0e0; }
 .nowallet a { color: #ffd766; }
 
+/* ============ rules doc modal ============ */
+.docmodal { padding: 22px 20px 16px; }
+.doctitle { text-align: left; margin: 0 44px 4px 0; }
+.docsec { display: flex; gap: 12px; margin: 16px 0 0; }
+.docsec .dico {
+  flex: none; width: 38px; height: 38px; border-radius: 12px;
+  display: grid; place-items: center; font-size: 18px;
+  background: linear-gradient(165deg, #3f5087, #252f5f);
+  border: 2px solid #0a0c24; box-shadow: inset 0 0 0 1.5px #838abc55;
+}
+.docsec .dtx { flex: 1; min-width: 0; }
+.docsec .dtx b { display: block; color: #ffd766; font-size: 15px; margin-bottom: 4px; }
+.docsec .dtx p { margin: 0; color: #9db0e0; font: 600 13px/1.55 var(--body); word-break: break-word; }
+.docsec .dtx p em { font-style: normal; color: #e7ecff; font-weight: 800; }
+.docfoot { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid #23294d; color: #6c7aa8; font: 700 11px/1.5 var(--body); text-align: center; }
+
 /* ============ toasts ============ */
-.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 80; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); }
-.toast {
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 80; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); }.toast {
   display: flex; gap: 12px; align-items: center; padding: 12px 16px;
   border-radius: 14px; border: 2px solid var(--ink);
   background: radial-gradient(ellipse at 50% 0%, #344580, #181f48 58%, #101534);
@@ -510,6 +525,7 @@ footer.foot a:hover { color: #ffd766; }
     </a>
     <span class="netbadge"><span>BNB CHAIN</span></span>
     <span class="spacer"></span>
+    <button class="tile chip" id="docBtn" title="TOKENOMICS / 经济模型">❓ <span data-i18n="DOC_BTN">HOW IT WORKS</span></button>
     <button class="tile chip lang" id="langBtn" title="English / 中文">
       <span>EN</span><span class="sep">/</span><span class="zh">中</span>
     </button>
@@ -710,6 +726,16 @@ footer.foot a:hover { color: #ffd766; }
   </div>
 </div>
 
+<!-- rules / doc modal -->
+<div class="shade hidden" id="docShade">
+  <div class="modal panel docmodal">
+    <button class="closebtn" id="docClose">✕</button>
+    <h2 class="doctitle" data-i18n="DOC_TITLE">HOW IT WORKS</h2>
+    <div id="docBody"></div>
+    <p class="docfoot" data-i18n="DOC_FOOT"></p>
+  </div>
+</div>
+
 <div class="toasts" id="toasts"></div>
 
 <script>
@@ -787,6 +813,8 @@ const I18N = {
     "Liq submitted": "流动性交易已提交", "Liquidity added": "流动性已添加",
     "FOOTER_1": "PUMP IT.", "FOOTER_2": "永不停歇。",
     "FOOTER_TOKEN": "合约",
+    "DOC_BTN": "经济模型", "DOC_TITLE": "经济模型 · 怎么玩",
+    "DOC_FOOT": "PUMP IT. NEVER STOP. · 本页面仅介绍经济模型，不构成任何投资建议。",
     "GAS_KEPT": "（已预留燃气费）",
     "NEW POOL": "新池子 · 初始定价 = BNB数量 / PUIT数量",
     "BALANCES UPDATED": "余额已更新",
@@ -819,6 +847,8 @@ const I18N = {
     "Liq submitted": "Liquidity submitted", "Liquidity added": "Liquidity added",
     "FOOTER_1": "PUMP IT.", "FOOTER_2": "NEVER STOP.",
     "FOOTER_TOKEN": "Contract",
+    "DOC_BTN": "TOKENOMICS", "DOC_TITLE": "TOKENOMICS",
+    "DOC_FOOT": "PUMP IT. NEVER STOP. · This page describes the tokenomics only and is not investment advice.",
     "GAS_KEPT": "（已预留燃气费）",
     "EXPECTED LP": "EXPECTED LP", "SWAP-IN PUIT": "SWAP-IN PUIT (goes to pool)", "LIQ BNB": "BNB ADDED AS LIQ.",
     "YOU GET BNB": "EXPECTED BNB", "LOCKED UNTIL": "LP UNLOCK TIME", "LP BAL": "LP BALANCE",
@@ -1060,6 +1090,40 @@ function unlockDateStr() {
   if (!S.unlock) return "—";
   const d = new Date(S.unlock * 1000);
   return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
+
+// ---- 用户规则文档（大白话，无技术术语）----
+function docUnlock() {
+  const s = unlockDateStr();
+  return s === "—" ? (LANG === "zh" ? "2027-03-29" : "Mar 29, 2027") : s.slice(0, 10);
+}
+function docSections() {
+  if (LANG === "zh") return [
+    ["💰", "买入 = 拿池子份额", "你支付的 BNB 会自动分成两部分：一部分直接从池子里换出 PUIT，这部分 PUIT 会和剩下的 BNB 一起<em>放回池子</em>。所以买入后你拿到的是<em>池子份额（LP）</em>，而不是币本身。每一次买入，池子里的 BNB 都会变多，底座越来越厚。"],
+    ["💸", "卖出 = 换回 BNB", "卖出就是把份额交回来，按当前比例换回 BNB。同时，对应数量的 PUIT 会被<em>当场永久销毁</em>——总量只减不增，每卖出一次，价格底座就抬高一分。"],
+    ["🔓", "随时买卖", "通过本页面买入获得的份额<em>没有锁定期</em>，随时可以全部或部分卖出。"],
+    ["🛡️", "100 天保护期（" + docUnlock() + " 解锁）", "保护期内，币无法转入任何第三方平台、交易所或其他资金池（普通钱包之间互转完全正常），防止开盘砸盘和内幕老鼠仓。<em>100 天后保护自动解除</em>，届时 $PUIT 会正式成为普通的 ERC20 代币，可以在 PancakeSwap 等交易平台<em>自由买卖</em>。"],
+    ["⚖️", "公平发射", "总量 <em>1000 亿</em> 枚，发布当天<em>全部</em>进入池子。没有团队预留、没有私募、买卖不收任何代币手续费（只需支付区块链本身的少量网络费）。发起人手里没有币，只持有和别人一样被锁定的份额。"],
+    ["⚠️", "风险提示", "如果买入后立即卖出，会亏损约 <em>50%</em>。因为这里的“买入”是<em>购买并添加流动性</em>，“卖出”是<em>移除流动性</em>，两者并不是简单的反向操作。该模型遵循<em>只涨不跌</em>：买入会推高底价，卖出只是按比例取回，不会砸穿底价。请理解机制后理性参与。"],
+  ];
+  return [
+    ["💰", "Buying = pool shares", "Every BNB you pay is split automatically: part of it buys PUIT straight from the pool, and that PUIT is then <em>put back into the pool</em> together with the remaining BNB. So after buying you hold <em>pool shares (LP)</em>, not coins. Every buy adds more BNB to the pool — a thicker and thicker floor."],
+    ["💸", "Selling = BNB back", "Selling simply hands your shares back and returns BNB at the current ratio. At the same moment, the matching PUIT is <em>permanently destroyed</em> — the supply only shrinks, and every sale raises the price floor."],
+    ["🔓", "Buy & sell anytime", "Shares bought through this page have <em>no lock-up</em> — sell all or part of them whenever you want."],
+    ["🛡️", "100-day protection (unlocks " + docUnlock() + ")", "During the protection period the coin cannot be moved to any third-party platform, exchange or other pool (regular wallet-to-wallet transfers work fine) — protection against launch dumps and insider sniping. <em>After 100 days everything unlocks automatically</em>: $PUIT becomes a regular ERC20 token that can be <em>freely bought and sold</em> on PancakeSwap and other exchanges."],
+    ["⚖️", "Fair launch", "Total supply is <em>100 billion</em> coins, and <em>all of it</em> went into the pool on day one. No team allocation, no presale, no buy/sell token fees (you only pay the small blockchain network fee). The creator holds no coins — only shares locked under the same rules as everyone else."],
+    ["⚠️", "Risk notice", "If you buy and sell immediately, you will lose about <em>50%</em>. That is because “buying” here means <em>buying and adding liquidity</em>, while “selling” means <em>removing liquidity</em> — they are not simple opposite operations. The model follows <em>only-up, never-down</em>: every buy raises the price floor, and selling only takes back value proportionally without breaking the floor. Please understand the mechanism before joining."],
+  ];
+}
+function renderDoc() {
+  $("docBody").innerHTML = docSections()
+    .map((s) => '<div class="docsec"><span class="dico">' + s[0] + '</span><span class="dtx"><b></b><p></p></span></div>')
+    .join("");
+  const secs = $("docBody").querySelectorAll(".docsec");
+  docSections().forEach((s, i) => {
+    secs[i].querySelector("b").textContent = s[1];
+    secs[i].querySelector("p").innerHTML = s[2];
+  });
 }
 
 // ---- rendering ----
@@ -1324,7 +1388,10 @@ function wire() {
   document.querySelectorAll("#tabs .btn").forEach((b) => {
     b.addEventListener("click", () => switchTab(b.dataset.view));
   });
-  $("langBtn").onclick = () => { LANG = LANG === "zh" ? "en" : "zh"; applyI18n(); renderAll(); renderWalletList(); };
+  $("langBtn").onclick = () => { LANG = LANG === "zh" ? "en" : "zh"; applyI18n(); renderAll(); renderWalletList(); renderDoc(); };
+  $("docBtn").onclick = () => { renderDoc(); $("docShade").classList.remove("hidden"); };
+  $("docClose").onclick = () => $("docShade").classList.add("hidden");
+  $("docShade").addEventListener("click", (e) => { if (e.target === $("docShade")) $("docShade").classList.add("hidden"); });
   $("walletClose").onclick = () => $("walletShade").classList.add("hidden");
   $("walletShade").addEventListener("click", (e) => { if (e.target === $("walletShade")) $("walletShade").classList.add("hidden"); });
 
