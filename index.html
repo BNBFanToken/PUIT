@@ -780,6 +780,7 @@ const I18N = {
     "ADD LIQUIDITY": "添加流动性", "APPROVE PUIT": "授权 PUIT",
     "NO POOL YET": "尚未创建池子", "POOL READY": "池子已就绪",
     "TX SENT": "交易已提交", "TX SUCCESS": "交易成功", "TX FAILED": "交易失败",
+    "TX TIMEOUT": "确认超时：交易可能仍在处理，请稍后在 BscScan 查看结果并刷新余额",
     "VIEW TX": "查看交易",
     "ERR_CANCELLED": "交易已取消", "ERR_FUNDS": "余额不足", "ERR_CONNECT": "请先连接钱包",
     "ERR_CHAIN": "请切换到 BNB Chain 后重试", "ERR_GENERIC": "操作失败，请稍后重试",
@@ -811,6 +812,7 @@ const I18N = {
     "ADD LIQUIDITY": "ADD LIQUIDITY", "APPROVE PUIT": "APPROVE PUIT",
     "NO POOL YET": "Pool not created yet", "POOL READY": "Pool live",
     "TX SENT": "Transaction submitted", "TX SUCCESS": "Transaction confirmed", "TX FAILED": "Transaction failed",
+    "TX TIMEOUT": "Confirmation timed out — the tx may still be processing. Check BscScan and refresh balances later.",
     "VIEW TX": "View on BscScan",
     "ERR_CANCELLED": "Transaction cancelled", "ERR_FUNDS": "Insufficient funds", "ERR_CONNECT": "Connect a wallet first",
     "ERR_CHAIN": "Please switch to BNB Chain and retry", "ERR_GENERIC": "Something went wrong, please retry",
@@ -962,9 +964,22 @@ async function getSigner() {
   await ensureChain();
   return new ethers.providers.Web3Provider(S.sel.provider).getSigner();
 }
-async function waitReceipt(tx) {
-  const rc = await tx.wait();
-  if (!rc || rc.status === 0) throw new Error(t("TX FAILED"));
+async function waitReceipt(tx, maxWaitSec) {
+  // 不依赖钱包节点的区块事件（很多钱包不推送，tx.wait() 会永久挂起），
+  // 改为通过公共 RPC 轮询回执，交易一上链立刻返回。
+  const hash = tx.hash;
+  const deadline = Date.now() + (maxWaitSec || 300) * 1000;
+  while (Date.now() < deadline) {
+    let rc = null;
+    try { rc = await rpcRead((p) => p.getTransactionReceipt(hash)); }
+    catch { rc = null; } // 单轮 RPC 全挂了，下一轮重试
+    if (rc && rc.blockNumber != null) {
+      if (rc.status === 0) throw new Error(t("TX FAILED"));
+      return rc;
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  throw new Error(t("TX TIMEOUT"));
 }
 // ---- data refresh ----
 async function loadPoolData() {
