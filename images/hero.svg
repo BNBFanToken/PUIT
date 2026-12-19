@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <defs>
+    <linearGradient id="hBody" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f4f7ff"/>
+      <stop offset=".5" stop-color="#c9d4f2"/>
+      <stop offset="1" stop-color="#8fa2d6"/>
+    </linearGradient>
+    <linearGradient id="hNose" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff8f6b"/>
+      <stop offset="1" stop-color="#fd2957"/>
+    </linearGradient>
+    <linearGradient id="hFlame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ff3a08"/>
+      <stop offset=".45" stop-color="#ffae2e"/>
+      <stop offset="1" stop-color="#ffe95c"/>
+    </linearGradient>
+    <linearGradient id="hFin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd32e"/>
+      <stop offset="1" stop-color="#ff9400"/>
+    </linearGradient>
+    <radialGradient id="hGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffb02e" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffb02e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- warm glow behind -->
+  <ellipse cx="320" cy="380" rx="230" ry="260" fill="url(#hGlow)"/>
+
+  <g transform="rotate(12 320 320)">
+    <!-- big flame -->
+    <path d="M320 600 C 288 548 280 508 280 480 h80 C 360 508 352 548 320 600 Z" fill="url(#hFlame)" stroke="#0c1033" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M320 560 C 308 536 305 522 305 512 h30 C 335 522 332 536 320 560 Z" fill="#fff574"/>
+    <!-- inner flame sparks -->
+    <g fill="#ffd551">
+      <circle cx="248" cy="560" r="9"/>
+      <circle cx="392" cy="540" r="11"/>
+      <circle cx="270" cy="600" r="7"/>
+    </g>
+
+    <!-- fins -->
+    <path d="M282 452 C 244 472 216 510 208 562 C 240 544 262 536 290 536 Z" fill="url(#hFin)" stroke="#0c1033" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M358 452 C 396 472 424 510 432 562 C 400 544 378 536 350 536 Z" fill="url(#hFin)" stroke="#0c1033" stroke-width="14" stroke-linejoin="round"/>
+
+    <!-- body -->
+    <path d="M320 60 C 390 140 414 232 414 340 C 414 406 386 460 320 480 C 254 460 226 406 226 340 C 226 232 250 140 320 60 Z" fill="url(#hBody)" stroke="#0c1033" stroke-width="16" stroke-linejoin="round"/>
+    <!-- nose -->
+    <path d="M320 60 C 362 108 382 158 390 212 C 355 196 285 196 250 212 C 258 158 278 108 320 60 Z" fill="url(#hNose)" stroke="#0c1033" stroke-width="16" stroke-linejoin="round"/>
+    <!-- window -->
+    <circle cx="320" cy="308" r="56" fill="#0e1131" stroke="#0c1033" stroke-width="14"/>
+    <circle cx="320" cy="308" r="56" fill="none" stroke="#ffd32e" stroke-width="12"/>
+    <circle cx="303" cy="291" r="16" fill="#ffffff" opacity=".85"/>
+    <!-- stripe -->
+    <path d="M242 428 C 264 446 376 446 398 428" fill="none" stroke="#ffbf07" stroke-width="16" stroke-linecap="round"/>
+    <!-- rivets -->
+    <g fill="#0c1033" opacity=".85">
+      <circle cx="284" cy="248" r="7"/>
+      <circle cx="356" cy="248" r="7"/>
+      <circle cx="272" cy="392" r="7"/>
+      <circle cx="368" cy="392" r="7"/>
+    </g>
+  </g>
+
+  <!-- upward sparks / stars -->
+  <g>
+    <path d="M120 200 l8 22 22 8 -22 8 -8 22 -8 -22 -22 -8 22 -8 Z" fill="#ffd551"/>
+    <path d="M540 130 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6 Z" fill="#fff574" opacity=".9"/>
+    <path d="M560 420 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5 Z" fill="#ffd551" opacity=".7"/>
+    <path d="M96 430 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z" fill="#fff574" opacity=".6"/>
+  </g>
+</svg>
